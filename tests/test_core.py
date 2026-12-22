@@ -154,6 +154,22 @@ def test_exact_provider_wins_over_substring() -> None:
     assert vault._select(entries, "neptun")["username"] == "code"
 
 
+def test_the_vault_is_read_through_unv(tmp_path, monkeypatch) -> None:
+    """The bug: only `envv`, the old command name, was looked for, so a current install failed."""
+    fake = tmp_path / "unv"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "assert sys.argv[1:] == ['entry', 'get', 'elte:inf', '--reveal', '--json']\n"
+        "print(json.dumps({'ok': True, 'data': {'provider': 'elte', 'key_id': 'inf', 'api_key': 'v'}}))\n"
+    )
+    fake.chmod(0o755)
+    monkeypatch.delenv("ENVV_BIN", raising=False)
+    monkeypatch.setenv("UNV_BIN", str(fake))
+    assert vault.unv_bin() == str(fake)
+    assert vault.from_vault("elte:inf") == "v"
+
+
 def test_key_id_disambiguates() -> None:
     entries = [{"provider": "elte", "key_id": "inf", "api_key": "a"},
                {"provider": "elte", "key_id": "wornox", "api_key": "b"}]

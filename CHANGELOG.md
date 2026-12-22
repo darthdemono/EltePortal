@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The vault backend calls `unv` (UnENVerse, the new name of EnvVault). `UNV_BIN` selects the binary; `ENVV_BIN` and `envv` still work.
+
 ## 1.0.0
 
 - Added institution profiles, a validated TOML config, an offline config check, provider entry points, and a small library client.

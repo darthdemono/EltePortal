@@ -23,8 +23,9 @@ class VaultError(RuntimeError):
     """A secret could not be resolved. Never carries the secret."""
 
 
-def envv_bin() -> str | None:
-    for candidate in (os.environ.get("ENVV_BIN", ""), "envv"):
+def unv_bin() -> str | None:
+    """The `unv` command. `ENVV_BIN` and `envv`, the names before UnENVerse, still work."""
+    for candidate in (os.environ.get("UNV_BIN", ""), os.environ.get("ENVV_BIN", ""), "unv", "envv"):
         if not candidate:
             continue
         found = shutil.which(candidate) or (candidate if os.path.isfile(candidate) else None)
@@ -47,21 +48,21 @@ def from_vault(provider: str, field: str | None = None, *, username: str | None 
     selection is redone here on an exact, case-insensitive match and an ambiguous
     name is an error rather than a coin toss.
     """
-    binary = envv_bin()
+    binary = unv_bin()
     if not binary:
-        raise VaultError("envv not found - set ENVV_BIN or build EnvVault")
-    name = provider.split(":", 1)[0]
-    cmd = [binary, "entry", "get", name, "--reveal", "--json"]
+        raise VaultError("unv not found - install UnENVerse or set UNV_BIN")
+    # `unv` takes NAME or NAME:key_id; an exact name wins over a longer one that contains it.
+    cmd = [binary, "entry", "get", provider, "--reveal", "--json"]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
-        raise VaultError("envv timed out - is the vault locked?") from None
+        raise VaultError("unv timed out - is the vault locked?") from None
     if proc.returncode != 0:
-        raise VaultError(f"envv exited {proc.returncode} reading {provider}")
+        raise VaultError(f"unv exited {proc.returncode} reading {provider}")
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError:
-        raise VaultError("envv returned output this version cannot parse") from None
+        raise VaultError("unv returned output this version cannot parse") from None
     entry = _select(_entries(payload), provider, username=username)
     value = _pluck(entry, field)
     if not value:
